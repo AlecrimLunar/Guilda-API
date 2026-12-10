@@ -15,6 +15,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -139,6 +140,46 @@ class PerfilGrupoConviteIntegrationTest {
                         .content(objectMapper.writeValueAsString(new TransferirChefiaRequest(adv2.id()))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.chefeId").value(adv2.id()));
+
+        // Busca de aventureiros por nome e por ID
+        mockMvc.perform(get("/aventureiros").param("termo", "Mago Beta"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value(adv2.id()))
+                .andExpect(jsonPath("$.content[0].classe").value("Mago"));
+
+        mockMvc.perform(get("/aventureiros").param("termo", String.valueOf(adv1.id())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value(adv1.id()));
+
+        // Busca de grupo por ID numérico
+        mockMvc.perform(get("/grupos").param("nome", String.valueOf(grupoAtivoId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value(grupoAtivoId));
+
+        // Upload de foto do grupo (apenas novo Chefe adv2 pode, membro comum adv1 recebe 403)
+        MockMultipartFile fotoGrupo = new MockMultipartFile(
+                "arquivo", "brasao.png", MediaType.IMAGE_PNG_VALUE, new byte[]{1, 2, 3, 4});
+        mockMvc.perform(multipart("/grupos/{id}/foto", grupoAtivoId)
+                        .file(fotoGrupo)
+                        .with(req -> {
+                            req.setMethod("PUT");
+                            return req;
+                        })
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adv1.token()))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(multipart("/grupos/{id}/foto", grupoAtivoId)
+                        .file(fotoGrupo)
+                        .with(req -> {
+                            req.setMethod("PUT");
+                            return req;
+                        })
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adv2.token()))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/grupos/{id}/foto", grupoAtivoId))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.IMAGE_PNG));
     }
 
     private UserCreds registrarELogarAventureiro(String nome, String email, String classe) throws Exception {

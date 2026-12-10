@@ -11,6 +11,9 @@ import br.com.avesderapina.guilda.dto.perfil.*;
 import br.com.avesderapina.guilda.exception.DuplicateResourceException;
 import br.com.avesderapina.guilda.exception.ResourceNotFoundException;
 import br.com.avesderapina.guilda.repository.*;
+import br.com.avesderapina.guilda.repository.spec.AventureiroSpecifications;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -48,6 +51,18 @@ public class PerfilService {
     }
 
     @Transactional(readOnly = true)
+    public Page<AventureiroBuscaItemResponse> buscarAventureiros(String termo, Pageable pageable) {
+        return aventureiroRepository
+                .findAll(AventureiroSpecifications.comTermo(termo), pageable)
+                .map(a -> new AventureiroBuscaItemResponse(
+                        a.getId(),
+                        a.getNome(),
+                        a.getClasse(),
+                        montarFotoUrl(a)
+                ));
+    }
+
+    @Transactional(readOnly = true)
     public PerfilAventureiroResponse buscarPerfilAventureiro(Long id) {
         Aventureiro aventureiro = aventureiroRepository.findByIdAndAtivoTrue(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Aventureiro não encontrado."));
@@ -59,6 +74,7 @@ public class PerfilService {
                 .map(g -> new PerfilAventureiroResponse.GrupoResumoItem(
                         g.getId(),
                         g.getNome(),
+                        g.getFotoPerfilPath() != null ? "/grupos/" + g.getId() + "/foto" : null,
                         g.isEhGrupoSolo(),
                         Objects.equals(g.getChefe().getId(), aventureiro.getId())
                 ))

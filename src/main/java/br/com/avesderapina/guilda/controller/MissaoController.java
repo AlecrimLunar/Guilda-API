@@ -42,8 +42,11 @@ public class MissaoController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Visualizar detalhes completos de uma missão (US020)")
-    public ResponseEntity<MissaoResponse> buscarPorId(@PathVariable Long id) {
-        return ResponseEntity.ok(missaoService.buscarPorId(id));
+    public ResponseEntity<MissaoResponse> buscarPorId(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable Long id
+    ) {
+        return ResponseEntity.ok(missaoService.buscarPorId(id, user != null ? user.getId() : null));
     }
 
     @PostMapping

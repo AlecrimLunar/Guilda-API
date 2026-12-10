@@ -35,6 +35,7 @@ public class RankingService {
                     basePosicao + i,
                     g.getId(),
                     g.getNome(),
+                    g.getFotoPerfilPath() != null ? "/grupos/" + g.getId() + "/foto" : null,
                     g.isEhGrupoSolo(),
                     g.getChefe().getId(),
                     g.getChefe().getNome(),

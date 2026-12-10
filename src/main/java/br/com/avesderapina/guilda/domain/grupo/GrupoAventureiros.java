@@ -22,6 +22,9 @@ public class GrupoAventureiros {
     @Column(columnDefinition = "TEXT")
     private String descricao;
 
+    @Column(name = "foto_perfil_path", length = 500)
+    private String fotoPerfilPath;
+
     @Column(name = "eh_grupo_solo", nullable = false)
     private boolean ehGrupoSolo = false;
 
@@ -94,6 +97,8 @@ public class GrupoAventureiros {
     public void setNome(String nome) { this.nome = nome; }
     public String getDescricao() { return descricao; }
     public void setDescricao(String descricao) { this.descricao = descricao; }
+    public String getFotoPerfilPath() { return fotoPerfilPath; }
+    public void setFotoPerfilPath(String fotoPerfilPath) { this.fotoPerfilPath = fotoPerfilPath; }
     public boolean isEhGrupoSolo() { return ehGrupoSolo; }
     public void setEhGrupoSolo(boolean ehGrupoSolo) { this.ehGrupoSolo = ehGrupoSolo; }
     public boolean isAtivo() { return ativo; }

@@ -34,11 +34,19 @@ public class StorageService {
     }
 
     public String salvarFotoPerfil(Long usuarioId, MultipartFile arquivo) {
+        return salvarImagem("user_" + usuarioId, arquivo);
+    }
+
+    public String salvarFotoGrupo(Long grupoId, MultipartFile arquivo) {
+        return salvarImagem("grupo_" + grupoId, arquivo);
+    }
+
+    private String salvarImagem(String prefixo, MultipartFile arquivo) {
         if (arquivo == null || arquivo.isEmpty()) {
             throw new BusinessRuleException("Selecione uma imagem válida para enviar.");
         }
         if (arquivo.getSize() > MAX_SIZE_BYTES) {
-            throw new BusinessRuleException("A foto de perfil deve ter no máximo 2 MB.");
+            throw new BusinessRuleException("A imagem deve ter no máximo 2 MB.");
         }
 
         String contentType = arquivo.getContentType();
@@ -49,7 +57,7 @@ public class StorageService {
 
         try {
             Files.createDirectories(uploadDir);
-            String filename = "user_" + usuarioId + "_" + UUID.randomUUID() + extensao;
+            String filename = prefixo + "_" + UUID.randomUUID() + extensao;
             Path destino = uploadDir.resolve(filename).normalize();
             if (!destino.startsWith(uploadDir)) {
                 throw new BusinessRuleException("Caminho de arquivo inválido.");
@@ -57,25 +65,25 @@ public class StorageService {
             Files.copy(arquivo.getInputStream(), destino, StandardCopyOption.REPLACE_EXISTING);
             return filename;
         } catch (IOException ex) {
-            throw new IllegalStateException("Não foi possível salvar a foto de perfil.", ex);
+            throw new IllegalStateException("Não foi possível salvar a imagem.", ex);
         }
     }
 
     public LoadedFile carregarFotoPerfil(String filename) {
         if (filename == null || filename.isBlank()) {
-            throw new ResourceNotFoundException("Foto de perfil não encontrada.");
+            throw new ResourceNotFoundException("Imagem não encontrada.");
         }
         try {
             Path arquivo = uploadDir.resolve(filename).normalize();
             if (!arquivo.startsWith(uploadDir) || !Files.exists(arquivo)) {
-                throw new ResourceNotFoundException("Foto de perfil não encontrada.");
+                throw new ResourceNotFoundException("Imagem não encontrada.");
             }
             Resource resource = new UrlResource(arquivo.toUri());
             String detected = Files.probeContentType(arquivo);
             MediaType mediaType = detected != null ? MediaType.parseMediaType(detected) : MediaType.APPLICATION_OCTET_STREAM;
             return new LoadedFile(resource, mediaType);
         } catch (IOException ex) {
-            throw new ResourceNotFoundException("Foto de perfil não encontrada.");
+            throw new ResourceNotFoundException("Imagem não encontrada.");
         }
     }
 

@@ -45,10 +45,12 @@ public class SecurityConfig {
                         ).permitAll()
                         .requestMatchers("/aventureiros/me/**", "/solicitantes/me/**").authenticated()
                         .requestMatchers(HttpMethod.GET,
+                                "/aventureiros",
                                 "/aventureiros/*",
                                 "/solicitantes/*",
                                 "/grupos",
                                 "/grupos/*",
+                                "/grupos/*/foto",
                                 "/missoes",
                                 "/missoes/*",
                                 "/ranking/grupos",

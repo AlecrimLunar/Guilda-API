@@ -21,6 +21,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
 import java.util.Comparator;
@@ -37,19 +38,22 @@ public class GrupoService {
     private final ConviteGrupoRepository conviteGrupoRepository;
     private final MissaoRepository missaoRepository;
     private final NotificacaoService notificacaoService;
+    private final StorageService storageService;
 
     public GrupoService(
             GrupoRepository grupoRepository,
             AventureiroRepository aventureiroRepository,
             ConviteGrupoRepository conviteGrupoRepository,
             MissaoRepository missaoRepository,
-            NotificacaoService notificacaoService
+            NotificacaoService notificacaoService,
+            StorageService storageService
     ) {
         this.grupoRepository = grupoRepository;
         this.aventureiroRepository = aventureiroRepository;
         this.conviteGrupoRepository = conviteGrupoRepository;
         this.missaoRepository = missaoRepository;
         this.notificacaoService = notificacaoService;
+        this.storageService = storageService;
     }
 
     @Transactional
@@ -112,6 +116,7 @@ public class GrupoService {
                         g.getId(),
                         g.getNome(),
                         g.getDescricao(),
+                        montarFotoGrupoUrl(g),
                         g.isEhGrupoSolo(),
                         g.getChefe().getId(),
                         g.getChefe().getNome(),
@@ -129,6 +134,21 @@ public class GrupoService {
         grupo.setNome(request.nome().trim());
         grupo.setDescricao(request.descricao() == null ? null : request.descricao().trim());
         return mapearGrupoResponse(grupo);
+    }
+
+    @Transactional
+    public MessageResponse atualizarFotoGrupo(Long chefeId, Long grupoId, MultipartFile arquivo) {
+        GrupoAventureiros grupo = buscarGrupoAtivo(grupoId);
+        exigirChefe(grupo, chefeId);
+        String filename = storageService.salvarFotoGrupo(grupoId, arquivo);
+        grupo.setFotoPerfilPath(filename);
+        return new MessageResponse("Foto do grupo atualizada com sucesso!");
+    }
+
+    @Transactional(readOnly = true)
+    public StorageService.LoadedFile carregarFotoGrupo(Long grupoId) {
+        GrupoAventureiros grupo = buscarGrupoAtivo(grupoId);
+        return storageService.carregarFotoPerfil(grupo.getFotoPerfilPath());
     }
 
     @Transactional
@@ -332,6 +352,7 @@ public class GrupoService {
                         m.getId(),
                         m.getNome(),
                         m.getClasse(),
+                        m.getFotoPerfilPath() != null ? "/usuarios/" + m.getId() + "/foto" : null,
                         Objects.equals(m.getId(), grupo.getChefe().getId())
                 ))
                 .toList();
@@ -352,6 +373,7 @@ public class GrupoService {
                 grupo.getId(),
                 grupo.getNome(),
                 grupo.getDescricao(),
+                montarFotoGrupoUrl(grupo),
                 grupo.isEhGrupoSolo(),
                 grupo.getChefe().getId(),
                 grupo.getChefe().getNome(),
@@ -360,5 +382,9 @@ public class GrupoService {
                 membros,
                 missoes
         );
+    }
+
+    private String montarFotoGrupoUrl(GrupoAventureiros grupo) {
+        return grupo.getFotoPerfilPath() != null ? "/grupos/" + grupo.getId() + "/foto" : null;
     }
 }

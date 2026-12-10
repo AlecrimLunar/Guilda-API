@@ -9,4 +9,5 @@ import java.util.List;
 public interface SugestaoMissaoRepository extends JpaRepository<SugestaoMissao, Long> {
     List<SugestaoMissao> findAllByGrupoIdInAndStatusOrderByCreatedAtDesc(List<Long> grupoIds, StatusSugestao status);
     List<SugestaoMissao> findAllByGrupoIdOrderByCreatedAtDesc(Long grupoId);
+    List<SugestaoMissao> findAllByMissaoIdAndGrupoChefeIdOrderByCreatedAtDesc(Long missaoId, Long chefeId);
 }

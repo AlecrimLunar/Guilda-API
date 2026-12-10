@@ -4,6 +4,7 @@ public record GrupoBuscaItemResponse(
         Long id,
         String nome,
         String descricao,
+        String fotoUrl,
         boolean ehGrupoSolo,
         Long chefeId,
         String chefeNome,

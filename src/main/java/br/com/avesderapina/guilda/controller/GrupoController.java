@@ -4,17 +4,21 @@ import br.com.avesderapina.guilda.dto.auth.MessageResponse;
 import br.com.avesderapina.guilda.dto.grupo.*;
 import br.com.avesderapina.guilda.security.AuthenticatedUser;
 import br.com.avesderapina.guilda.service.GrupoService;
+import br.com.avesderapina.guilda.service.StorageService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/grupos")
@@ -64,6 +68,26 @@ public class GrupoController {
             @Valid @RequestBody AtualizarGrupoRequest request
     ) {
         return ResponseEntity.ok(grupoService.editarGrupo(user.getId(), id, request));
+    }
+
+    @PutMapping(value = "/{id}/foto", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('AVENTUREIRO')")
+    @Operation(summary = "Enviar ou atualizar foto do grupo como Chefe")
+    public ResponseEntity<MessageResponse> atualizarFotoGrupo(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable Long id,
+            @RequestPart("arquivo") MultipartFile arquivo
+    ) {
+        return ResponseEntity.ok(grupoService.atualizarFotoGrupo(user.getId(), id, arquivo));
+    }
+
+    @GetMapping("/{id}/foto")
+    @Operation(summary = "Obter foto pública do grupo")
+    public ResponseEntity<Resource> obterFotoGrupo(@PathVariable Long id) {
+        StorageService.LoadedFile loaded = grupoService.carregarFotoGrupo(id);
+        return ResponseEntity.ok()
+                .contentType(loaded.mediaType())
+                .body(loaded.resource());
     }
 
     @PostMapping("/{id}/convites")

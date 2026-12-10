@@ -6,6 +6,7 @@ public record GrupoResponse(
         Long id,
         String nome,
         String descricao,
+        String fotoUrl,
         boolean ehGrupoSolo,
         Long chefeId,
         String chefeNome,
@@ -18,6 +19,7 @@ public record GrupoResponse(
             Long id,
             String nome,
             String classe,
+            String fotoUrl,
             boolean ehChefe
     ) {}
 

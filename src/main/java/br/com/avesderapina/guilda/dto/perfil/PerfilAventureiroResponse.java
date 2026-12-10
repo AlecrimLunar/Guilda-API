@@ -16,6 +16,7 @@ public record PerfilAventureiroResponse(
     public record GrupoResumoItem(
             Long id,
             String nome,
+            String fotoUrl,
             boolean ehGrupoSolo,
             boolean ehChefe
     ) {}

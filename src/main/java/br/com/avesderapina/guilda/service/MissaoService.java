@@ -87,8 +87,27 @@ public class MissaoService {
     }
 
     @Transactional(readOnly = true)
-    public MissaoResponse buscarPorId(Long missaoId) {
-        return mapearMissaoResponse(buscarMissaoAtiva(missaoId));
+    public MissaoResponse buscarPorId(Long missaoId, Long usuarioLogadoId) {
+        Missao missao = buscarMissaoAtiva(missaoId);
+        List<MissaoResponse.SugestaoRecebidaItem> sugestoes = usuarioLogadoId == null
+                ? List.of()
+                : sugestaoMissaoRepository.findAllByMissaoIdAndGrupoChefeIdOrderByCreatedAtDesc(missaoId, usuarioLogadoId)
+                        .stream()
+                        .map(s -> new MissaoResponse.SugestaoRecebidaItem(
+                                s.getId(),
+                                s.getGrupo().getId(),
+                                s.getGrupo().getNome(),
+                                s.getAventureiro().getId(),
+                                s.getAventureiro().getNome(),
+                                s.getAventureiro().getFotoPerfilPath() != null
+                                        ? "/usuarios/" + s.getAventureiro().getId() + "/foto"
+                                        : null,
+                                s.getObservacao(),
+                                s.getStatus(),
+                                s.getCreatedAt()
+                        ))
+                        .toList();
+        return mapearMissaoResponse(missao, sugestoes);
     }
 
     @Transactional(readOnly = true)
@@ -367,6 +386,7 @@ public class MissaoService {
                 .map(g -> new PerfilAventureiroResponse.GrupoResumoItem(
                         g.getId(),
                         g.getNome(),
+                        g.getFotoPerfilPath() != null ? "/grupos/" + g.getId() + "/foto" : null,
                         g.isEhGrupoSolo(),
                         Objects.equals(g.getChefe().getId(), aventureiroId)
                 ))
@@ -489,10 +509,24 @@ public class MissaoService {
     }
 
     private MissaoResponse mapearMissaoResponse(Missao m) {
+        return mapearMissaoResponse(m, List.of());
+    }
+
+    private MissaoResponse mapearMissaoResponse(Missao m, List<MissaoResponse.SugestaoRecebidaItem> sugestoesRecebidas) {
         List<MissaoResponse.GrupoParticipanteItem> grupos = m.getGruposQueAceitaram().stream()
                 .filter(GrupoAventureiros::isAtivo)
-                .map(g -> new MissaoResponse.GrupoParticipanteItem(g.getId(), g.getNome(), g.isEhGrupoSolo()))
+                .map(g -> new MissaoResponse.GrupoParticipanteItem(
+                        g.getId(),
+                        g.getNome(),
+                        g.getFotoPerfilPath() != null ? "/grupos/" + g.getId() + "/foto" : null,
+                        g.isEhGrupoSolo()
+                ))
                 .toList();
+
+        Solicitante solicitante = m.getSolicitante();
+        String solicitanteFotoUrl = solicitante.getFotoPerfilPath() != null
+                ? "/usuarios/" + solicitante.getId() + "/foto"
+                : null;
 
         return new MissaoResponse(
                 m.getId(),
@@ -500,15 +534,17 @@ public class MissaoService {
                 m.getObjetivo(),
                 m.getLocal(),
                 m.getRecompensas().stream().map(Recompensa::getDescricao).toList(),
-                m.getSolicitante().getId(),
-                m.getSolicitante().getNome(),
-                m.getSolicitante().getCidade(),
+                solicitante.getId(),
+                solicitante.getNome(),
+                solicitante.getCidade(),
+                solicitanteFotoUrl,
                 m.isFoiRealizada(),
                 m.isRealizadaComSucesso(),
                 m.getStatusLabel(),
                 m.getGrupoQueConcluiu() != null ? m.getGrupoQueConcluiu().getId() : null,
                 m.getGrupoQueConcluiu() != null ? m.getGrupoQueConcluiu().getNome() : null,
                 grupos,
+                sugestoesRecebidas,
                 m.getCreatedAt()
         );
     }

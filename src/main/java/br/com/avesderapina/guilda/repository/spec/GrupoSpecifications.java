@@ -31,7 +31,14 @@ public final class GrupoSpecifications {
             }
 
             if (nome != null && !nome.isBlank()) {
-                predicates.add(cb.like(cb.lower(root.get("nome")), "%" + nome.trim().toLowerCase() + "%"));
+                String trimmed = nome.trim();
+                Predicate porNome = cb.like(cb.lower(root.get("nome")), "%" + trimmed.toLowerCase() + "%");
+                Long numericId = AventureiroSpecifications.parseIdIfNumeric(trimmed);
+                if (numericId != null) {
+                    predicates.add(cb.or(cb.equal(root.get("id"), numericId), porNome));
+                } else {
+                    predicates.add(porNome);
+                }
             }
 
             if (classe != null && !classe.isBlank()) {

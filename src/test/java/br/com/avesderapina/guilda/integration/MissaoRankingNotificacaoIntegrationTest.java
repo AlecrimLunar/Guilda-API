@@ -90,6 +90,17 @@ class MissaoRankingNotificacaoIntegrationTest {
                                 new SugerirMissaoRequest(grupoId, "Boa recompensa!"))))
                 .andExpect(status().isCreated());
 
+        // Chefe visualiza comentário da sugestão nos detalhes da missão; visitante não vê
+        mockMvc.perform(get("/missoes/{id}", missaoId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + chefe.token()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sugestoesRecebidas.length()").value(1))
+                .andExpect(jsonPath("$.sugestoesRecebidas[0].observacao").value("Boa recompensa!"));
+
+        mockMvc.perform(get("/missoes/{id}", missaoId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sugestoesRecebidas.length()").value(0));
+
         // US024 / US034 - Chefe aceita missão pelo grupo e membro aceita pelo seu grupo solo (concorrência)
         mockMvc.perform(post("/missoes/{id}/aceitar", missaoId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + chefe.token())
